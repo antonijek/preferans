@@ -14,7 +14,7 @@ import type { Position } from './types.js';
 import {
   evaluateHand,
   chooseBidAction,
-  chooseDiscard,
+  chooseTalonDiscard,
   chooseFollow,
   chooseCallOrAlone,
   chooseKontra,
@@ -117,9 +117,7 @@ export function applyHeuristicTurn(game: Game): AutoplayStepResult {
     case 'DISCARDING': {
       const seat = s.winner!;
       const hand = s.players[seat]!.hand;
-      const best = evaluateHand(hand).bestSuit;
-      const intendedTrump = best ? best.suit : null;
-      const [c1, c2] = chooseDiscard(hand, intendedTrump);
+      const [c1, c2] = chooseTalonDiscard(hand, s.currentBid);
       game.discard(seat, [c1.id, c2.id]);
       return 'acted';
     }

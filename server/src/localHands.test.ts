@@ -9,7 +9,8 @@ function playedHand() {
   for (let seed = 1; seed <= 50; seed++) {
     const g = new Game({ seed });
     g.newHand(0);
-    if (autoPlayToHandEnd(g, Math.random, 400)) return buildHandSnapshot(g.state);
+    // ruka u kojoj niko nije dosao nema stihova; treba odigrana
+    if (autoPlayToHandEnd(g, Math.random, 400) && g.state.tricks.length > 0) return buildHandSnapshot(g.state);
   }
   throw new Error('nijedna ruka nije odigrana');
 }

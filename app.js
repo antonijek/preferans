@@ -3,9 +3,8 @@
 import { Game } from './engine/dist/game.js';
 import { GAME_VALUES, STANDARD_GAMES, IGRA_GAMES } from './engine/dist/constants.js';
 import {
-  evaluateHand,
   chooseBidAction as aiChooseBidAction,
-  chooseDiscard as aiChooseDiscard,
+  chooseTalonDiscard as aiChooseTalonDiscard,
   chooseFollow as aiChooseFollow,
   chooseCallOrAlone as aiChooseCallOrAlone,
   chooseKontra as aiChooseKontra,
@@ -27,6 +26,7 @@ import { renderClaim } from './claim-ui.js';
 import { showSeatDeltas, fadeSeatDeltas, clearSeatDeltas } from './seat-delta.js';
 import { initAvatarUi, setMyAvatar, paintAvatar, firstLetter } from './avatar-ui.js';
 import { initFeedbackUi, handSnapshot } from './feedback-ui.js';
+import { noteMatchFinished, maybeAskFeedback } from './feedback-reminder.js';
 import { claimIsCertain } from './engine/dist/claim.js';
 import { initMonthly } from './monthly.js';
 import { initLandscapeLayout, placeStatusBanners, phoneShort } from './landscape-layout.js';
@@ -2232,13 +2232,8 @@ function aiChooseIgraGame(player) {
 }
 
 function aiDiscard(player) {
-  const hand = game.state.players[player].hand;
-  // Trump jos nije proglasen (discard je pre declareGame) — pretpostavi
-  // nameravanu boju preko iste procene koju koristi aiChooseGame, da se
-  // izbaci najslabije VAN te boje i cuvaju aduti.
-  const best = evaluateHand(hand).bestSuit;
-  const intendedTrump = best ? best.suit : null;
-  const [c1, c2] = aiChooseDiscard(hand, intendedTrump);
+  const s = game.state;
+  const [c1, c2] = aiChooseTalonDiscard(s.players[player].hand, s.currentBid);
   return [c1.id, c2.id];
 }
 
@@ -2429,6 +2424,7 @@ function renderResult() {
     // zna da je partija gotova, bez obzira koji je od 3 puta doveo do toga.
     const endMatchBanners = $('endMatchBanners');
     if (endMatchBanners) endMatchBanners.innerHTML = '';
+    noteMatchFinished(mode === 'online' ? `${myRoomCode}:${s.round}` : `local:${localMatchId}`);
     // Korisnikov zahtev: kraj PARTIJE ne treba da ponavlja narativ poslednje
     // ruke (ko je igrao sta, prosao/pao...) — samo naslov + tabela konacnog
     // plasmana, SA VIDLJIVIM proracunom (korisnikov zahtev 2026-09-10:
@@ -3396,6 +3392,7 @@ function backToSetup() {
   $('localMenuBtn').style.display = 'none';
   $('setupScreen').classList.add('active');
   refreshResumeButton();
+  maybeAskFeedback();
 }
 
 function goToRoomScreen() {
@@ -3408,6 +3405,7 @@ function goToHomeScreen() {
   $('roomScreen').classList.remove('active');
   $('homeScreen').classList.add('active');
   refreshPausedBot();
+  maybeAskFeedback();
 }
 
 // poziv, link sa kodom sobe, sačuvana partija sa računarom

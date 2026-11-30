@@ -231,6 +231,11 @@ export function certainTricks(hand: Card[], trump: Suit, declarerLeads: boolean)
 // ne za odigravanje... ovdje imas samo 2, dakle obavezno dalje").
 const MIN_TRICKS_TO_BID = 5;
 
+// Prva licitacija (niko jos nije licitirao) i sa 4: igre ljudi protiv racunara (2026-11-30, 1432 ruke) —
+// covek sa 4 ovako brojana stiha krene i prodje 91%, a racunar je tu govorio dalje i gubio partije.
+// Proba racunar protiv racunara: +17,7 poena na 10 deljenja; 4 i za dizanje +14,4, a 3 svuda -15,2.
+export const MIN_TRICKS_TO_OPEN = 4;
+
 // Boja sa 3 karte nikad nije adut (korisnik 2026-10-27, #18 ruka 25: Bora sa tref K,D,J licitirao do 5
 // — "IMA samo 3 aduta, pogresno, ne smije preko 3 da ide", karo A,K,D,10 je bio do 3).
 export const MIN_TRUMPS = 4;
@@ -242,7 +247,7 @@ export function hasVoidSuit(hand: Card[]): boolean {
   return SUITS.some((s) => !hand.some((c) => c.suit === s));
 }
 
-export function estimatedMaxLevel(hand: Card[], declarerLeads = true): number {
+export function estimatedMaxLevel(hand: Card[], declarerLeads = true, minTricks = MIN_TRICKS_TO_BID): number {
   const evalRes = evaluateHand(hand);
   let maxLevel = 0;
   const SUIT_GAME: Record<Suit, Game> = {
@@ -251,11 +256,11 @@ export function estimatedMaxLevel(hand: Card[], declarerLeads = true): number {
   for (const s of evalRes.suits) {
     if (s.count < MIN_TRUMPS) continue;
     const safe = countDeclarerTricks(hand, s.suit, declarerLeads);
-    if (safe >= MIN_TRICKS_TO_BID) {
+    if (safe >= minTricks) {
       maxLevel = Math.max(maxLevel, GAME_VALUES[SUIT_GAME[s.suit]]);
     }
   }
-  if (!hasVoidSuit(hand) && countSansTricks(hand) >= MIN_TRICKS_TO_BID) {
+  if (!hasVoidSuit(hand) && countSansTricks(hand) >= minTricks) {
     maxLevel = Math.max(maxLevel, GAME_VALUES['Sans']);
   }
   if (isBetlSafe(hand)) {

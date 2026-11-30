@@ -113,6 +113,7 @@ async function send() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Slanje nije uspelo. Pokušaj ponovo.');
     setStage('thanks');
+    document.dispatchEvent(new Event('feedback-sent'));
   } catch (err) {
     showError(err instanceof TypeError ? 'Nema veze sa internetom. Pokušaj ponovo kad se veza vrati.' : err.message);
   } finally {

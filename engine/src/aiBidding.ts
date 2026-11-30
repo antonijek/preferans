@@ -17,6 +17,7 @@ import {
   sansGuardedAfterIgra,
   hasTrumpLength,
   sequentialRunFromAce,
+  MIN_TRICKS_TO_OPEN,
 } from './aiHandEval.js';
 import type { OtherIgra } from './aiHandEval.js';
 
@@ -143,6 +144,12 @@ export function igraAllowed(hand: Card[], othersPassed: boolean, declarerLeads: 
   return isIgraWorthy(hand, declarerLeads, otherIgra) && (!othersPassed || isIgraCertain(hand));
 }
 
+/** Najvisa licitacija koju ruka opravdava; prva licitacija u ruci trazi manje stihova (MIN_TRICKS_TO_OPEN). */
+export function bidCeiling(hand: Card[], declarerLeads: boolean, currentBid: number, playerBidLevel: number): number {
+  const opening = currentBid === 0 && playerBidLevel === 0;
+  return estimatedMaxLevel(hand, declarerLeads, opening ? MIN_TRICKS_TO_OPEN : undefined);
+}
+
 export function chooseBidAction(ctx: BidContext): BidAction {
   // Ako je igrač već biddovao nešto, može:
   //   - PASS (odustajanje)
@@ -151,7 +158,7 @@ export function chooseBidAction(ctx: BidContext): BidAction {
   const evalRes = evaluateHand(ctx.hand);
   const best = evalRes.bestSuit;
   const leads = ctx.bidStartPlayer === ctx.currentBidder;
-  const maxLevel = estimatedMaxLevel(ctx.hand, leads);
+  const maxLevel = bidCeiling(ctx.hand, leads, ctx.currentBid, ctx.playerBidLevel);
 
   if (ctx.playerBidLevel > 0) {
     // Mogu-eligible: vec licitirao I trenutno nadmasen (currentBid >

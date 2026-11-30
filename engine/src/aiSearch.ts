@@ -10,7 +10,6 @@
 import { Game } from './game.js';
 import { makeDeck, shuffle } from './deck.js';
 import { applyHeuristicTurn } from './aiAutoplay.js';
-import { estimatedMaxLevel } from './aiHandEval.js';
 import { choosePlayCard } from './aiDiscardPlay.js';
 import { betlPlay } from './aiBetl.js';
 import {
@@ -24,7 +23,7 @@ import {
   withoutLowTrumpLead, declarerKeepLastTrump,
 } from './aiDeclarerPlay.js';
 import { chooseKontra, chooseFollow, chooseCallOrAlone } from './aiFollowKontra.js';
-import { chooseDeclareGame, chooseBidAction, igraAllowed, otherIgraOf } from './aiBidding.js';
+import { chooseDeclareGame, chooseBidAction, igraAllowed, otherIgraOf, bidCeiling } from './aiBidding.js';
 import { STANDARD_GAMES, IGRA_GAMES, RANK_VALUE } from './constants.js';
 import type { Card, GameState, LegalAction, Position, Suit } from './types.js';
 
@@ -538,7 +537,7 @@ export function searchChooseAction(
   // "Mogu SME da potvrdi SAMO ako..." komentar ispod. Sad isto i ovde.
   if (state.phase === 'BIDDING') {
     const hand = state.players[seat]!.hand;
-    const maxLevel = estimatedMaxLevel(hand, state.bidStartPlayer === seat);
+    const maxLevel = bidCeiling(hand, state.bidStartPlayer === seat, state.currentBid, state.players[seat]!.bidLevel);
     const filtered = candidates.filter((a) => (a.type !== 'bid' && a.type !== 'mogu') || a.value <= maxLevel);
     if (filtered.length > 0) candidates = filtered;
     // Proaktivno pronadjeno (2026-09-22, audit posle korisnikovog "pogledaj

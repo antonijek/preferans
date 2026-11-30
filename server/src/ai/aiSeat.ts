@@ -2,9 +2,8 @@ import type { Game } from '../../../engine/dist/game.js';
 import type { Position } from '../../../engine/dist/types.js';
 import { STANDARD_GAMES, IGRA_GAMES } from '../../../engine/dist/constants.js';
 import {
-  evaluateHand,
   chooseBidAction,
-  chooseDiscard,
+  chooseTalonDiscard,
   chooseFollow,
   chooseCallOrAlone,
   chooseKontra,
@@ -97,10 +96,7 @@ export function computeAiAction(game: Game, seat: Position): GameAction | null {
     }
 
     case 'DISCARDING': {
-      const hand = s.players[seat]!.hand;
-      const best = evaluateHand(hand as never).bestSuit;
-      const intendedTrump = best ? best.suit : null;
-      const [c1, c2] = chooseDiscard(hand as never, intendedTrump as never);
+      const [c1, c2] = chooseTalonDiscard(s.players[seat]!.hand as never, s.currentBid);
       return { type: 'discard', player: seat, cardIds: [c1.id, c2.id] };
     }
 

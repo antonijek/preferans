@@ -18,5 +18,6 @@ export * from './aiHandEval.js';
 export * from './aiBidding.js';
 export * from './aiFollowKontra.js';
 export * from './aiDiscardPlay.js';
+export * from './aiTalon.js';
 
 export const AI_VERSION = '1.0';
