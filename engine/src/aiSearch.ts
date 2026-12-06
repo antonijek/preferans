@@ -24,6 +24,7 @@ import {
 } from './aiDeclarerPlay.js';
 import { chooseKontra, chooseFollow, chooseCallOrAlone } from './aiFollowKontra.js';
 import { chooseDeclareGame, chooseBidAction, igraAllowed, otherIgraOf, bidCeiling } from './aiBidding.js';
+import { DECLARE_SAMPLES, declarableGames, pickDeclaration } from './aiDeclareSim.js';
 import { STANDARD_GAMES, IGRA_GAMES, RANK_VALUE } from './constants.js';
 import type { Card, GameState, LegalAction, Position, Suit } from './types.js';
 
@@ -683,6 +684,15 @@ export function searchChooseAction(
   // Imam najvise stihova tu i najveca je vrednost"). Sad se igra uvek bira po
   // pravilima (najvise stihova, pa veca vrednost); pretraga samo kad pravilo
   // ne nudi dozvoljenu igru.
+  // Izbor obicne igre (ne Igra) po simulaciji, ne po pravilima: na pravim rukama ljudi +20 poena po ruci (aiDeclareSim.ts).
+  if (state.phase === 'DECLARING' && state.igraPlayer === null && state.igraCompetitors === null) {
+    const games = declarableGames(state.players[seat]!.hand, candidates);
+    const pick = pickDeclaration(games, (a) => scoreCandidate({
+      realState: state, perspective: seat, samples: Math.min(samples, DECLARE_SAMPLES), rng,
+      applyCandidate: (g) => applyLegalAction(g, a),
+    }));
+    if (pick) return pick;
+  }
   if (state.phase === 'DECLARING') {
     const hand = state.players[seat]!.hand;
     const isIgra = state.igraPlayer !== null || state.igraCompetitors !== null;

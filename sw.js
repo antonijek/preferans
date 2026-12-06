@@ -11,7 +11,7 @@
 // nacin da se stari klijenti odmah prebace: promeniti SADRZAJ ovog fajla
 // (bump verzije), sto tera browser da primeti razliku i instalira NOVI SW.
 // UBUDUCE: bump-ovati OVDE pri SVAKOM deploy-u koji dira app.js/preferans.html.
-const CACHE_NAME = 'preferans-v91';
+const CACHE_NAME = 'preferans-v92';
 const SHELL_FILES = [
   '/',
   '/preferans.html',
@@ -74,6 +74,7 @@ const SHELL_FILES = [
   '/engine/dist/aiDefenderFollow.js',
   '/engine/dist/aiBetl.js',
   '/engine/dist/aiTalon.js',
+  '/engine/dist/aiDeclareSim.js',
   '/engine/dist/aiDeclarerPlay.js',
   '/engine/dist/claim.js',
   '/engine/dist/handRecord.js',
