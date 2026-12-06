@@ -26,7 +26,7 @@ import { renderClaim } from './claim-ui.js';
 import { showSeatDeltas, fadeSeatDeltas, clearSeatDeltas } from './seat-delta.js';
 import { initAvatarUi, setMyAvatar, paintAvatar, firstLetter } from './avatar-ui.js';
 import { initFeedbackUi, handSnapshot } from './feedback-ui.js';
-import { noteMatchFinished, maybeAskFeedback } from './feedback-reminder.js';
+import { noteMatchFinished, maybeAskFeedback, askWhyLeaving } from './feedback-reminder.js';
 import { claimIsCertain } from './engine/dist/claim.js';
 import { initMonthly } from './monthly.js';
 import { initLandscapeLayout, placeStatusBanners, phoneShort } from './landscape-layout.js';
@@ -2097,6 +2097,7 @@ function resumeLocalGame() {
   } catch (e) {
     console.error('[local-save] nastavak nije uspeo:', e);
     clearLocalMatch();
+    $('localMenuBtn').style.display = 'none'; // ovo nije izlazak iz partije
     backToSetup();
     showAppToast('Sačuvana partija nije mogla da se nastavi. Počni novu.');
   }
@@ -2917,6 +2918,9 @@ function resultActionLocal() {
     // render() (npr. neki odlozen setTimeout) mogao ponovo iskociti na
     // "kraj partije" ekran dok korisnik jos gleda setup ekran.
     game.state.phase = 'WAITING';
+    // povratak na pocetni ekran ne ide kroz backToSetup(), pa isto i ovde
+    refreshResumeButton();
+    maybeAskFeedback();
   } else {
     nextRound();
   }
@@ -3371,6 +3375,9 @@ async function connectOnlineSocket() {
 }
 
 function backToSetup() {
+  // 🏠 usred partije protiv racunara: igrac odlazi pre kraja (posle kraja partije ovamo ne dolazi)
+  const leftUnfinished = $('localMenuBtn').style.display === '' && game?.state && game.state.phase !== 'MATCH_OVER';
+  const leftKey = `local:${localMatchId}`;
   if (onlineSocket) { onlineSocket.disconnect(); onlineSocket = null; }
   stopRoomListPolling();
   document.body.classList.remove('online-in-game');
@@ -3392,6 +3399,7 @@ function backToSetup() {
   $('localMenuBtn').style.display = 'none';
   $('setupScreen').classList.add('active');
   refreshResumeButton();
+  if (leftUnfinished) askWhyLeaving(leftKey);
   maybeAskFeedback();
 }
 
@@ -4040,6 +4048,7 @@ function doLeaveMatch() {
     mySeat = null;
     awayFromTable = false;
     disconnectedSeats.clear();
+    askWhyLeaving(`online:${myRoomCode}`);
     goToHomeScreen();
     showAppToast(`Napustio si partiju na buli ${res.frozenBula}.`);
   });
@@ -4345,3 +4354,9 @@ if (onlineToken) {
   $('setupScreen').classList.add('active');
 }
 refreshResumeButton();
+// partija prekinuta ranije (zatvoren prozor, ugasen telefon), a igrac se vratio: zasto je prekinuo?
+{
+  const unfinished = loadLocalMatch();
+  const away = unfinished && Date.now() - unfinished.savedAt > 20 * 60 * 1000;
+  if (away && $('setupScreen').classList.contains('active')) setTimeout(() => askWhyLeaving(`local:${unfinished.localMatchId}`, true), 3000);
+}

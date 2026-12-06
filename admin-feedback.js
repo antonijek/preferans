@@ -1,7 +1,7 @@
 // Kartica "Utisci" u admin panelu: primedbe, predlozi i pohvale igraca (server/src/feedback.ts,
 // korisnikov zahtev 2026-10-28). Tekst igraca ide samo kroz textContent. Koristi api() iz admin.html.
 
-const FEEDBACK_KIND = { bug: '🐞 Greška', idea: '💡 Predlog', praise: '👍 Pohvala' };
+const FEEDBACK_KIND = { bug: '🐞 Greška', idea: '💡 Predlog', praise: '👍 Pohvala', left: '🚪 Odlazak' };
 const FEEDBACK_SEATS = ['Jug', 'Istok', 'Zapad'];
 
 function feedbackCell(row, text) {

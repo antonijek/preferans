@@ -12,7 +12,8 @@
     "og-image": "node tools/og-image.mjs",
     "indexnow": "node tools/notify-indexnow.mjs",
     "test:local-save": "node tools/local-save-test.mjs",
-    "test:feedback-reminder": "node tools/feedback-reminder-test.mjs"
+    "test:feedback-reminder": "node tools/feedback-reminder-test.mjs",
+    "test:feedback-leave": "node tools/feedback-leave-test.mjs"
   },
   "devDependencies": {
     "playwright": "^1.62.1"

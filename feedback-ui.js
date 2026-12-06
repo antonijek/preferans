@@ -6,13 +6,24 @@ import { el } from './dom.js';
 import { askConfirm } from './dialog.js';
 
 const KINDS = [['bug', '🐞 Greška'], ['idea', '💡 Predlog'], ['praise', '👍 Pohvala']];
+// Razlozi na jedan dodir za one koji izlaze pre kraja partije (ko ne zavrsi partiju retko pise duzu poruku)
+const LEAVE_REASONS = [
+  'Računar igra loše ili nepošteno',
+  'Ne razumem pravila ili dugmad',
+  'Naišao sam na grešku u igri',
+  'Dosadno mi je',
+  'Nemam sa kim da igram',
+  'Nemam vremena sada',
+];
 const MAX_MESSAGE = 1000;
 const INTRO_KEY = 'feedbackIntroSeen';
 const INVITE = 'Primetio si grešku, imaš predlog ili ti se nešto dopalo? Javi nam — tako pomažeš da sajt bude bolji.';
+const INVITE_LEAVE = 'Napiši šta ti ne valja ili dodirni razlog. Čitamo svaku poruku i po njima popravljamo igru.';
 
 let deps = { getToken: () => null, getContext: () => null };
 let dlg = null;
 let kind = null;
+let leaving = false; // prozor otvoren posle izlaska iz nedovršene partije
 
 function buildDialog() {
   dlg = el('dialog', 'app-dialog feedback-dialog');
@@ -22,6 +33,7 @@ function buildDialog() {
     <p class="app-dialog-text" id="feedbackText"></p>
     <div id="feedbackForm">
       <div class="feedback-kinds" role="radiogroup" aria-label="Vrsta poruke"></div>
+      <div class="feedback-reasons" id="feedbackReasons"></div>
       <div class="text-field"><textarea id="feedbackMessage" rows="5"></textarea></div>
       <div class="feedback-count" id="feedbackCount"></div>
       <div class="text-field" id="feedbackContactField"><input id="feedbackContact" type="text" autocomplete="name"></div>
@@ -44,6 +56,15 @@ function buildDialog() {
     btn.setAttribute('role', 'radio');
     btn.onclick = () => selectKind(value);
     kinds.appendChild(btn);
+  }
+  const reasons = dlg.querySelector('#feedbackReasons');
+  for (const [i, text] of LEAVE_REASONS.entries()) {
+    const chip = el('button', 'mode-btn feedback-reason');
+    chip.type = 'button';
+    chip.id = `feedbackReason-${i}`;
+    chip.textContent = text;
+    chip.onclick = () => pickReason(text);
+    reasons.appendChild(chip);
   }
   const message = dlg.querySelector('#feedbackMessage');
   message.maxLength = MAX_MESSAGE;
@@ -70,6 +91,15 @@ function selectKind(value) {
   }
 }
 
+function pickReason(text) {
+  const message = dlg.querySelector('#feedbackMessage');
+  const typed = message.value.trim();
+  // prvi dodir upise razlog; svaki sledeci ga dopuni, a rucno ukucan tekst ostaje
+  message.value = !typed || LEAVE_REASONS.includes(typed) ? text : `${typed}. ${text}`;
+  showError('');
+  updateCount();
+}
+
 function updateCount() {
   dlg.querySelector('#feedbackCount').textContent = `${dlg.querySelector('#feedbackMessage').value.length} / ${MAX_MESSAGE}`;
 }
@@ -81,8 +111,11 @@ function showError(text) {
 /** Prozor u stanju "forma" ili "hvala" (posle slanja ostaje samo Zatvori). */
 function setStage(stage) {
   const form = stage === 'form';
-  dlg.querySelector('#feedbackTitle').textContent = form ? 'Primedbe i pohvale' : 'Hvala!';
-  dlg.querySelector('#feedbackText').textContent = form ? INVITE : 'Poruka je poslata. Hvala što pomažeš da sajt bude bolji.';
+  const title = leaving ? 'Zašto prekidaš partiju?' : 'Primedbe i pohvale';
+  dlg.querySelector('#feedbackTitle').textContent = form ? title : 'Hvala!';
+  dlg.querySelector('#feedbackText').textContent = form
+    ? (leaving ? INVITE_LEAVE : INVITE)
+    : 'Poruka je poslata. Hvala što pomažeš da sajt bude bolji.';
   dlg.querySelector('#feedbackForm').hidden = !form;
   dlg.querySelector('#feedbackSend').hidden = !form;
   dlg.querySelector('#feedbackCancel').textContent = form ? 'Otkaži' : 'Zatvori';
@@ -134,15 +167,19 @@ export function handSnapshot(s) {
   };
 }
 
-export function openFeedback() {
+/** preset 'left': igrac izlazi pre kraja partije — gotovi razlozi umesto izbora vrste poruke. */
+export function openFeedback(preset) {
   if (!dlg) buildDialog();
+  leaving = preset === 'left';
+  dlg.querySelector('.feedback-kinds').hidden = leaving;
+  dlg.querySelector('#feedbackReasons').hidden = !leaving;
   kind = null;
-  selectKind(null);
+  selectKind(leaving ? 'left' : null);
   dlg.querySelector('#feedbackMessage').value = '';
   dlg.querySelector('#feedbackWebsite').value = '';
   dlg.querySelector('#feedbackContactField').hidden = !!deps.getToken();
-  dlg.querySelector('#feedbackAttachRow').hidden = !deps.getContext();
-  dlg.querySelector('#feedbackAttach').checked = true;
+  dlg.querySelector('#feedbackAttachRow').hidden = leaving || !deps.getContext();
+  dlg.querySelector('#feedbackAttach').checked = !leaving;
   showError('');
   updateCount();
   setStage('form');

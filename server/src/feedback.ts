@@ -9,9 +9,10 @@ import { requireAdmin, verifyToken } from './auth/middleware.js';
 import { rateLimit } from './rateLimit.js';
 import { notifyOwner } from './push.js';
 
-export const FEEDBACK_KINDS = ['bug', 'idea', 'praise'] as const;
+// 'left' = igrac je izasao pre kraja partije i kaze zasto
+export const FEEDBACK_KINDS = ['bug', 'idea', 'praise', 'left'] as const;
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
-const KIND_LABEL: Record<FeedbackKind, string> = { bug: 'Greška', idea: 'Predlog', praise: 'Pohvala' };
+const KIND_LABEL: Record<FeedbackKind, string> = { bug: 'Greška', idea: 'Predlog', praise: 'Pohvala', left: 'Odlazak' };
 export const MAX_MESSAGE = 1000;
 const MAX_CONTACT = 100;
 const MAX_CONTEXT = 20_000;

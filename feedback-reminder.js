@@ -9,6 +9,7 @@ const KEY = 'feedbackReminder';
 const MIN_FINISHED = 2;
 const ASK_EVERY_DAYS = 14;
 const QUIET_AFTER_SENT_DAYS = 30;
+const ASK_LEAVE_EVERY_DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function load() {
@@ -51,6 +52,28 @@ export function maybeAskFeedback() {
       ok: 'Napiši',
       cancel: 'Ne sada',
     }).then((write) => { if (write) openFeedback(); });
+  }, 800);
+}
+
+/**
+ * Igrac je izasao pre kraja partije (korisnik 2026-12-06: "bitno nam je zasto idu"). Pita se jednom po
+ * partiji i najvise jednom u tri dana, bez uslova o broju zavrsenih partija — bas oni koji ne zavrse partiju
+ * su nam najvazniji. Poziva se tek kad je igrac vec na pocetnom ekranu. returned: stranica je otvorena iz
+ * nova, a prosla partija je ostala nedovrsena (zatvoren prozor, ugasen telefon).
+ */
+export function askWhyLeaving(key, returned = false) {
+  if (navigator.webdriver) return;
+  const data = load();
+  if (!data || data.lastLeftKey === key || !olderThan(data.lastLeftAsked, ASK_LEAVE_EVERY_DAYS)) return;
+  setTimeout(() => {
+    if (document.querySelector('dialog[open]')) return;
+    save({ ...data, lastLeftKey: key, lastLeftAsked: new Date().toISOString() });
+    askConfirm({
+      title: returned ? 'Prošli put nisi završio partiju' : 'Odlaziš pre kraja partije?',
+      text: `Napiši nam zašto ${returned ? 'si prekinuo' : 'odlaziš'} i šta ti ne valja u igri — da li je nešto smetalo, bila je greška ili nisi imao vremena? Po tome popravljamo igru.`,
+      ok: 'Napiši šta ne valja',
+      cancel: 'Ne sada',
+    }).then((write) => { if (write) openFeedback('left'); });
   }, 800);
 }
 

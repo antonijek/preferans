@@ -5,6 +5,7 @@ import { parseFeedback, MAX_MESSAGE } from './feedback.js';
 test('feedback: vrsta i tekst su obavezni', () => {
   assert.deepEqual(parseFeedback({ message: 'Lepa igra' }), { error: 'Izaberi vrstu poruke.' });
   assert.deepEqual(parseFeedback({ kind: 'bug', message: '  a ' }), { error: 'Napiši bar par reči.' });
+  assert.equal((parseFeedback({ kind: 'left', message: 'Dosadno mi je' }) as { kind: string }).kind, 'left');
   assert.deepEqual(parseFeedback({ kind: 'hack', message: 'Lepa igra' }), { error: 'Izaberi vrstu poruke.' });
   assert.deepEqual(parseFeedback(null), { error: 'Izaberi vrstu poruke.' });
 });

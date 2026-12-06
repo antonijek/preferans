@@ -4,6 +4,8 @@
 .feedback-dialog [hidden] { display: none; }
 .feedback-kinds { display: flex; gap: 6px; margin: 4px 0; }
 .feedback-kinds .mode-btn { flex: 1 1 0; width: auto; margin: 0; padding: 8px 4px; font-size: 0.9em; }
+.feedback-reasons { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.feedback-reasons .mode-btn { flex: 1 1 45%; width: auto; margin: 0; padding: 8px 6px; font-size: 0.85em; min-height: 40px; }
 .feedback-dialog textarea { font-family: inherit; resize: vertical; min-height: 110px; }
 .feedback-count { text-align: right; font-size: 0.8em; opacity: 0.6; margin-top: -6px; }
 .feedback-attach { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: 0.85em; opacity: 0.85; }
