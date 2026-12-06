@@ -23,7 +23,7 @@ import {
   withoutLowTrumpLead, declarerKeepLastTrump,
 } from './aiDeclarerPlay.js';
 import { chooseKontra, chooseFollow, chooseCallOrAlone } from './aiFollowKontra.js';
-import { chooseDeclareGame, chooseBidAction, igraAllowed, otherIgraOf, bidCeiling } from './aiBidding.js';
+import { chooseDeclareGame, chooseBidAction, igraAllowed, otherIgraOf } from './aiBidding.js';
 import { DECLARE_SAMPLES, declarableGames, pickDeclaration } from './aiDeclareSim.js';
 import { STANDARD_GAMES, IGRA_GAMES, RANK_VALUE } from './constants.js';
 import type { Card, GameState, LegalAction, Position, Suit } from './types.js';
@@ -538,9 +538,9 @@ export function searchChooseAction(
   // "Mogu SME da potvrdi SAMO ako..." komentar ispod. Sad isto i ovde.
   if (state.phase === 'BIDDING') {
     const hand = state.players[seat]!.hand;
-    const maxLevel = bidCeiling(hand, state.bidStartPlayer === seat, state.currentBid, state.players[seat]!.bidLevel);
-    const filtered = candidates.filter((a) => (a.type !== 'bid' && a.type !== 'mogu') || a.value <= maxLevel);
-    if (filtered.length > 0) candidates = filtered;
+    // Visina licitacije se vise ne ogranicava pravilima (bidCeiling): na 2870 pravih deljenja ljudi, pretraga bez
+    // plafona i bez bonusa pravilima daje +2,9±1,0 poena po deljenju (204 ruke gde uzima igru koju je pravila ne bi,
+    // +37 po ruci). Ostaju: Igra samo kad je dozvoljena i nikad "dalje" kad pravila licituju (dzentlmenska igra).
     // Proaktivno pronadjeno (2026-09-22, audit posle korisnikovog "pogledaj
     // dobro"): ISTA rupa vazi za 'igra' kandidat — getLegalActions() ga nudi
     // cim je igrac igraEligible, bez ikakve provere snage ruke. Heuristicki
@@ -565,7 +565,15 @@ export function searchChooseAction(
     // heuristicki put (chooseBidAction) ovo vec radi (nikad ne vraca PASS
     // dok god maxLevel>0), search je jedina putanja koja je ovo mogla
     // izbeci.
-    const hasJustifiedAction = candidates.some((a) => a.type === 'bid' || a.type === 'mogu' || a.type === 'igra');
+    const hasJustifiedAction = chooseBidAction({
+      hand,
+      currentBid: state.currentBid,
+      bidStartPlayer: state.bidStartPlayer,
+      currentBidder: state.currentBidder,
+      passedPlayers: new Set(([0, 1, 2] as Position[]).filter((p) => state.players[p]!.hasPassedBid)),
+      playerBidLevel: state.players[seat]!.bidLevel,
+      bids: state.bids,
+    }).type !== 'PASS';
     if (hasJustifiedAction) {
       const withoutPass = candidates.filter((a) => a.type !== 'pass');
       if (withoutPass.length > 0) candidates = withoutPass;
@@ -583,28 +591,6 @@ export function searchChooseAction(
   // racunaj sta bi chooseBidAction() (uzivo kalibrisana, vec interno
   // koristi estimatedMaxLevel/isIgraWorthy) preporucila, i daj TOJ
   // konkretnoj akciji prednost.
-  let bidHeuristicMatch: ((a: LegalAction) => boolean) | null = null;
-  if (state.phase === 'BIDDING') {
-    const hand = state.players[seat]!.hand;
-    const passedPlayers = new Set(([0, 1, 2] as Position[]).filter((p) => state.players[p]!.hasPassedBid));
-    const rec = chooseBidAction({
-      hand,
-      currentBid: state.currentBid,
-      bidStartPlayer: state.bidStartPlayer,
-      currentBidder: state.currentBidder,
-      passedPlayers,
-      playerBidLevel: state.players[seat]!.bidLevel,
-      bids: state.bids,
-    });
-    bidHeuristicMatch = (a: LegalAction) => {
-      if (rec.type === 'PASS') return a.type === 'pass';
-      if (rec.type === 'IGRA') return a.type === 'igra';
-      if (rec.type === 'BID') return a.type === 'bid' && a.value === rec.value;
-      if (rec.type === 'MOGU') return a.type === 'mogu' && a.value === rec.value;
-      return false;
-    };
-  }
-  const BID_HEURISTIC_BONUS = RULES_BONUS;
   // Uzivo prijavljen bag (2026-09-22, isti dan, isti uzrok): search AI je
   // eskalirao KONTRU sve do MORTKONTRE (16x!) drzeci samo 2 najslabija aduta
   // (9,10 — bez ijedne casne karte), protiv nosioca koji je ispao da drzi
@@ -722,8 +708,7 @@ export function searchChooseAction(
       samples,
       rng,
       applyCandidate: (g) => applyLegalAction(g, action),
-    })
-      + (bidHeuristicMatch?.(action) ? BID_HEURISTIC_BONUS : 0);
+    });
     if (score > bestScore) {
       bestScore = score;
       best = action;
