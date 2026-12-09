@@ -17,9 +17,20 @@ export const DECLARE_SAMPLES = 60;
  */
 export const SANS_VS_HUMAN_PENALTY = 50;
 
+/**
+ * Pik protiv coveka: u simulaciji racunari retko prate Pik pa ruka cesto ostane 0, a covek Pik prati skoro uvek
+ * (u pravim partijama 16 od 23, nosilac tada gubi ~80 i u proseku -43). Probano na 914 ruku: kazna 45-70 daje
+ * najstabilniji rezultat (Pik ostaje samo kad je jasno bolji, ~34 od 914 ruku umesto 132).
+ */
+export const PIK_VS_HUMAN_PENALTY = 60;
+
 type DeclareAction = Extract<LegalAction, { type: 'declare' }>;
 
 const isSans = (game: string): boolean => game === 'Sans';
+
+/** Koliko se oduzima od simulirane procene igre jer se covek protiv nje brani bolje nego racunar. */
+const penaltyFor = (game: string): number =>
+  isSans(game) ? SANS_VS_HUMAN_PENALTY : game === 'Pik' ? PIK_VS_HUMAN_PENALTY : 0;
 
 /** Igre koje se uopste razmatraju: Sans nikad sa praznom bojom (korisnikovo pravilo, 2026-10-20). */
 export function declarableGames(hand: Card[], actions: LegalAction[]): DeclareAction[] {
@@ -38,7 +49,7 @@ export function pickDeclaration(
   let best: DeclareAction | null = null;
   let bestScore = -Infinity;
   for (const a of games) {
-    const s = score(a) - (isSans(a.game) ? SANS_VS_HUMAN_PENALTY : 0);
+    const s = score(a) - penaltyFor(a.game);
     if (s > bestScore || (s === bestScore && best !== null && GAME_VALUES[a.game] > GAME_VALUES[best.game])) {
       bestScore = s;
       best = a;
